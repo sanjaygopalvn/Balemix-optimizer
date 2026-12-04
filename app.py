@@ -9,7 +9,17 @@ st.caption("Upload HVI bale inventory, tune tolerances & station caps, and gener
 
 # --- SIDEBAR CONTROLS (SLIDERS & FILE UPLOAD) ---
 st.sidebar.header("1. Upload HVI Data")
-uploaded_file = st.sidebar.file_uploader("Upload HVI Excel (.xlsx)", type=["xlsx"])
+use_sample = st.sidebar.checkbox("Use Built-In Sample Data (Shankar-6, 400 Bales)", value=True)
+uploaded_file = st.sidebar.file_uploader("Or Upload Custom HVI Excel (.xlsx)", type=["xlsx"])
+
+# Optional: Let visitors download the sample Excel template
+with open("shankar6_400_bales_hvi_data.xlsx", "rb") as f:
+    st.sidebar.download_button(
+        label="📄 Download Sample HVI Excel",
+        data=f.read(),
+        file_name="shankar6_400_bales_hvi_data.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
 
 st.sidebar.header("2. Laydown & Blending Rules")
 laydown_size = st.sidebar.slider("Bales per Laydown", min_value=20, max_value=100, value=50, step=2)
@@ -79,10 +89,14 @@ def style_floor_map_streamlit(df):
     return df.style.map(color_cell)
     
 # --- MAIN APP EXECUTION ---
-if uploaded_file is not None:
-    excel_obj = pd.ExcelFile(uploaded_file)
-    sheet_choice = st.selectbox("Select Inventory Sheet", excel_obj.sheet_names)
-    raw_df = pd.read_excel(uploaded_file, sheet_name=sheet_choice)
+data_source = uploaded_file if uploaded_file is not None else ("shankar6_400_bales_hvi_data.xlsx" if use_sample else None)
+
+if data_source is not None:
+    excel_obj = pd.ExcelFile(data_source)
+    sheet_names = excel_obj.sheet_names
+    default_idx = sheet_names.index("HVI_Bale_Inventory") if "HVI_Bale_Inventory" in sheet_names else 0
+    sheet_choice = st.selectbox("Select Inventory Sheet", sheet_names, index=default_idx)
+    raw_df = pd.read_excel(data_source, sheet_name=sheet_choice)
 
         # --- SMART COLUMN STANDARDIZER & MAPPER ---
     # 1. Clean extra spaces/newlines in column headers
